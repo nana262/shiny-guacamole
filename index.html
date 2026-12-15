@@ -1,0 +1,1476 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>呪術廻戦 ファントムパレード 総合図鑑データベース</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@600;700;900&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-base: #07070d;
+      --bg-panel: #10111c;
+      --bg-card: #151726;
+      --cursed-blue: #38bdf8;
+      --cursed-indigo: #6366f1;
+      --black-flash: #ef4444;
+    }
+
+    body {
+      background-color: var(--bg-base);
+      color: #f1f5f9;
+      font-family: 'Noto Sans JP', sans-serif;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    .font-serif-jp {
+      font-family: 'Noto Serif JP', serif;
+    }
+
+    .bg-magic-circle {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      width: 900px;
+      height: 900px;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.06;
+      animation: rotateCircle 120s linear infinite;
+    }
+
+    @keyframes rotateCircle {
+      from { transform: translate(-50%, -50%) rotate(0deg); }
+      to { transform: translate(-50%, -50%) rotate(360deg); }
+    }
+
+    .ambient-particles {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background-image:
+        radial-gradient(circle at 20% 30%, rgba(56, 189, 248, 0.08) 0%, transparent 40%),
+        radial-gradient(circle at 80% 70%, rgba(139, 92, 246, 0.08) 0%, transparent 45%);
+    }
+
+    .rarity-ssr {
+      position: relative;
+      background: linear-gradient(145deg, #1b1829 0%, #121320 100%);
+      border: 1.5px solid rgba(251, 191, 36, 0.75);
+      box-shadow:
+        0 0 18px rgba(251, 191, 36, 0.25),
+        inset 0 0 14px rgba(244, 114, 182, 0.15);
+    }
+    .rarity-ssr::before {
+      content: "";
+      position: absolute;
+      inset: -2px;
+      border-radius: inherit;
+      padding: 2px;
+      background: linear-gradient(125deg, #fde047, #f472b6, #38bdf8, #fbbf24);
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      pointer-events: none;
+      opacity: 0.85;
+    }
+    .rarity-ssr:hover {
+      box-shadow:
+        0 0 28px rgba(251, 191, 36, 0.48),
+        0 0 42px rgba(236, 72, 153, 0.22);
+      transform: translateY(-4px) scale(1.015);
+    }
+
+    .rarity-sr {
+      background: linear-gradient(145deg, #1a1429 0%, #11121e 100%);
+      border: 1.5px solid rgba(192, 132, 252, 0.75);
+      box-shadow:
+        0 0 15px rgba(168, 85, 247, 0.28),
+        inset 0 0 12px rgba(168, 85, 247, 0.12);
+    }
+    .rarity-sr:hover {
+      box-shadow: 0 0 25px rgba(192, 132, 252, 0.5);
+      transform: translateY(-4px) scale(1.015);
+    }
+
+    .rarity-r {
+      background: linear-gradient(145deg, #121c2b 0%, #0f131f 100%);
+      border: 1.5px solid rgba(56, 189, 248, 0.65);
+      box-shadow:
+        0 0 12px rgba(56, 189, 248, 0.2),
+        inset 0 0 10px rgba(56, 189, 248, 0.08);
+    }
+    .rarity-r:hover {
+      box-shadow: 0 0 22px rgba(56, 189, 248, 0.42);
+      transform: translateY(-4px) scale(1.015);
+    }
+
+    .card-transition {
+      transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.6);
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(99, 102, 241, 0.5);
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(56, 189, 248, 0.8);
+    }
+
+    .glass-panel {
+      background: rgba(16, 17, 28, 0.82);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+    }
+
+    .tab-active {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(139, 92, 246, 0.25));
+      border-color: rgba(56, 189, 248, 0.75);
+      color: #ffffff;
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.25);
+    }
+
+    .badge-night {
+      background: rgba(16, 185, 129, 0.18);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.55);
+    }
+
+    .trait-chip {
+      transition: all 0.18s ease;
+    }
+    .trait-chip.active {
+      background: linear-gradient(135deg, rgba(168, 85, 247, 0.35), rgba(56, 189, 248, 0.3));
+      border-color: #c084fc;
+      color: #ffffff;
+      box-shadow: 0 0 12px rgba(168, 85, 247, 0.35);
+    }
+  </style>
+</head>
+<body class="relative selection:bg-sky-500/30 selection:text-sky-200">
+  <svg class="bg-magic-circle" viewBox="0 0 400 400" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <circle cx="200" cy="200" r="190" stroke="#38bdf8" stroke-width="1.2" stroke-dasharray="6 4"/>
+    <circle cx="200" cy="200" r="155" stroke="#a855f7" stroke-width="1"/>
+    <polygon points="200,20 356,290 44,290" stroke="#38bdf8" stroke-width="1.2"/>
+    <polygon points="200,380 44,110 356,110" stroke="#a855f7" stroke-width="1.2"/>
+    <rect x="87" y="87" width="226" height="226" stroke="#38bdf8" stroke-width="0.9" transform="rotate(45 200 200)"/>
+    <circle cx="200" cy="200" r="65" stroke="#f472b6" stroke-width="1"/>
+  </svg>
+  <div class="ambient-particles"></div>
+
+  <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+    <header class="glass-panel rounded-2xl p-5 sm:p-7 mb-6 relative overflow-hidden">
+      <div class="absolute -right-12 -top-12 w-56 h-56 rounded-full bg-indigo-600/15 blur-3xl pointer-events-none"></div>
+      <div class="absolute -left-12 -bottom-12 w-56 h-56 rounded-full bg-sky-500/15 blur-3xl pointer-events-none"></div>
+
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div>
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold tracking-wider uppercase bg-indigo-500/15 text-sky-300 border border-sky-400/30 mb-2.5">
+            <span class="w-2 h-2 rounded-full bg-sky-400 animate-ping"></span>
+            JUJUTSU KAISEN PHANTOM PARADE ARCHIVE
+          </div>
+          <h1 class="font-serif-jp text-2xl sm:text-4xl font-black tracking-wide text-white drop-shadow">
+            呪術廻戦 ファントムパレード <span class="text-transparent bg-clip-text bg-gradient-to-r from-sky-400 via-purple-400 to-pink-400">総合図鑑</span>
+          </h1>
+          <p class="text-slate-400 text-xs sm:text-sm mt-1.5">
+            キャラクター・スキル・オートスキル・潜在解放・廻想残滓・編成データをリアルタイム連携
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <div id="syncStatus" class="px-3.5 py-2 rounded-xl bg-slate-900/90 border border-slate-700/80 text-xs text-slate-300 flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+            <span>データ同期中...</span>
+          </div>
+          <button id="reloadBtn" type="button" class="px-4 py-2 rounded-xl bg-indigo-600/80 hover:bg-indigo-500 text-white text-xs font-bold border border-indigo-400/40 transition cursor-pointer flex items-center gap-1.5">
+            <span>↻</span>
+            <span>最新データ取得</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="mt-6 flex flex-wrap gap-2.5 border-t border-slate-800/90 pt-5">
+        <button data-tab="characters" class="main-tab tab-active px-4 sm:px-5 py-2.5 rounded-xl border border-slate-700/80 text-slate-300 font-bold text-sm transition cursor-pointer flex items-center gap-2">
+          <span>👤</span>
+          <span>キャラクター</span>
+          <span id="count-characters" class="ml-1 px-2 py-0.5 text-xs rounded-full bg-slate-800 text-sky-300">0</span>
+        </button>
+        <button data-tab="memories" class="main-tab px-4 sm:px-5 py-2.5 rounded-xl border border-slate-700/80 text-slate-300 font-bold text-sm transition cursor-pointer flex items-center gap-2">
+          <span>🎴</span>
+          <span>廻想残滓</span>
+          <span id="count-memories" class="ml-1 px-2 py-0.5 text-xs rounded-full bg-slate-800 text-purple-300">0</span>
+        </button>
+      </div>
+    </header>
+
+    <section id="filterPanel" class="glass-panel rounded-2xl p-4 sm:p-5 mb-6">
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <div class="lg:col-span-2">
+          <label class="block text-xs font-bold text-slate-400 mb-1.5">キーワード検索</label>
+          <div class="relative">
+            <input id="searchInput" type="text" placeholder="名前・称号・スキル・オートスキル・編成などで検索..." class="w-full bg-slate-900/90 border border-slate-700/80 focus:border-sky-400 rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder-slate-500 outline-none transition" />
+            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm">🔍</span>
+          </div>
+        </div>
+
+        <div id="charFilterRarityWrap">
+          <label class="block text-xs font-bold text-slate-400 mb-1.5">レアリティ</label>
+          <select id="rarityFilter" class="w-full bg-slate-900/90 border border-slate-700/80 focus:border-sky-400 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none transition">
+            <option value="">すべて</option>
+            <option value="SSR">SSR</option>
+            <option value="SR">SR</option>
+            <option value="R">R</option>
+          </select>
+        </div>
+
+        <div id="charFilterAttrWrap">
+          <label class="block text-xs font-bold text-slate-400 mb-1.5">特性（属性）</label>
+          <select id="attrFilter" class="w-full bg-slate-900/90 border border-slate-700/80 focus:border-sky-400 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none transition">
+            <option value="">すべて</option>
+            <option value="幻">幻</option>
+            <option value="影">影</option>
+            <option value="夜">夜</option>
+            <option value="行">行</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="memoryTraitSection" class="hidden mt-4 pt-4 border-t border-slate-800/80">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-bold text-purple-300">廻想残滓 特性フィルタ</span>
+            <span id="selectedTraitsCount" class="text-[11px] px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-200 border border-purple-400/30">選択中: 0件</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="toggleTraitPanelBtn" type="button" class="px-3 py-1 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600/60 transition cursor-pointer">
+              特性一覧を開く / 閉じる
+            </button>
+            <button id="clearTraitsBtn" type="button" class="px-3 py-1 rounded-lg text-xs font-bold bg-rose-950/60 hover:bg-rose-900/60 text-rose-200 border border-rose-500/30 transition cursor-pointer">
+              選択クリア
+            </button>
+          </div>
+        </div>
+
+        <div id="traitChipsContainer" class="flex flex-wrap gap-1.5 max-h-44 overflow-y-auto custom-scroll p-2 rounded-xl bg-slate-950/60 border border-slate-800/80"></div>
+      </div>
+
+      <div class="mt-3.5 pt-3 border-t border-slate-800/70 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
+        <div id="resultSummary">表示件数を確認中...</div>
+        <button id="resetAllFiltersBtn" type="button" class="text-sky-400 hover:text-sky-300 font-bold cursor-pointer">
+          条件をリセット
+        </button>
+      </div>
+    </section>
+
+    <main id="contentArea" class="min-h-[360px]">
+      <div class="glass-panel rounded-2xl p-12 text-center">
+        <div class="inline-block w-9 h-9 border-4 border-sky-400 border-t-transparent rounded-full animate-spin mb-3"></div>
+        <p class="text-slate-300 font-bold">スプレッドシートからデータを読み込んでいます...</p>
+      </div>
+    </main>
+  </div>
+
+  <div id="detailModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm p-3 sm:p-6 overflow-y-auto">
+    <div class="max-w-5xl mx-auto my-4 glass-panel rounded-2xl border border-slate-700/80 shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-4 bg-slate-900/90 border-b border-slate-800">
+        <div id="modalTitleWrap" class="flex items-center gap-2.5"></div>
+        <button id="closeModalBtn" type="button" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-rose-600 text-slate-300 hover:text-white font-bold transition cursor-pointer flex items-center justify-center">
+          ✕
+        </button>
+      </div>
+      <div id="modalBody" class="p-5 sm:p-7 max-h-[82vh] overflow-y-auto custom-scroll space-y-6"></div>
+    </div>
+  </div>
+
+  <script>
+    const SPREADSHEET_ID = '1ART5N_E5yqPRsvRvHaT1sM55eNYBfqfjwGLuAypp9j0';
+
+    const SHEET_NAMES = {
+      characters: 'キャラクター',
+      skills: 'スキル',
+      autoSkills: 'オートスキル',
+      potentials: '潜在解放',
+      memories: '廻想残滓',
+      formationsMaster: '編成マスター',
+      formationsMembers: '編成メンバー',
+      formationsMemories: '編成残滓'
+    };
+
+    const MEMORY_TRAITS = [
+      'HP回復',
+      '呪力回復',
+      '必殺ゲージ回復',
+      '復活状態',
+      '与ダメージアップ',
+      '被ダメージアップ',
+      '会心時与ダメージアップ',
+      '継続被ダメージアップ',
+      'ブレイクダメージ量アップ',
+      '与ダメージダウン',
+      '被ダメージダウン',
+      '体術アップ',
+      '体術ダウン',
+      '術式アップ',
+      '術式ダウン',
+      '必殺ゲージ上昇量アップ',
+      '会心/黒閃率アップ',
+      '会心抵抗ダウン',
+      '呪力消費効率アップ',
+      '特性耐性アップ',
+      '［撹乱］耐性アップ',
+      '攻撃引き付け',
+      '必中効果',
+      '暗闇無視',
+      '回避状態',
+      '隠密'
+    ];
+
+    const state = {
+      activeTab: 'characters',
+      searchQuery: '',
+      rarityFilter: '',
+      attrFilter: '',
+      selectedMemoryTraits: new Set(),
+      traitPanelOpen: true,
+      selectedCharacterId: null,
+      activeSkillVariant: '通常',
+      scrollPositions: {
+        characters: 0,
+        memories: 0
+      },
+      data: {
+        characters: [],
+        skills: [],
+        autoSkills: [],
+        potentials: [],
+        memories: [],
+        formationsMaster: [],
+        formationsMembers: [],
+        formationsMemories: []
+      }
+    };
+
+    function escapeHtml(value) {
+      if (value === null || value === undefined) return '';
+      return String(value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function normalizeId(val) {
+      if (val === null || val === undefined) return '';
+      return String(val).trim();
+    }
+
+    function pickField(row, keys, fallback = '') {
+      if (!row || typeof row !== 'object') return fallback;
+      for (const key of keys) {
+        if (Object.prototype.hasOwnProperty.call(row, key)) {
+          const val = row[key];
+          if (val !== null && val !== undefined && String(val).trim() !== '') {
+            return String(val).trim();
+          }
+        }
+      }
+      const normalizedEntries = Object.entries(row);
+      for (const key of keys) {
+        const cleanKey = key.replace(/\s+/g, '').toLowerCase();
+        for (const [rk, rv] of normalizedEntries) {
+          if (rk.replace(/\s+/g, '').toLowerCase() === cleanKey) {
+            if (rv !== null && rv !== undefined && String(rv).trim() !== '') {
+              return String(rv).trim();
+            }
+          }
+        }
+      }
+      return fallback;
+    }
+
+    function extractDriveFileId(rawUrl) {
+      if (!rawUrl) return '';
+      const url = String(rawUrl).trim();
+      const fileMatch = url.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
+      if (fileMatch && fileMatch[1]) return fileMatch[1];
+
+      const dMatch = url.match(/\/d\/([a-zA-Z0-9_-]+)/);
+      if (url.includes('drive.google.com') && dMatch && dMatch[1]) return dMatch[1];
+
+      const idParamMatch = url.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+      if (idParamMatch && idParamMatch[1]) return idParamMatch[1];
+
+      return '';
+    }
+
+    function getImageCandidates(rawUrl) {
+      if (!rawUrl) return [];
+      const url = String(rawUrl).trim();
+      if (!url) return [];
+      if (url.startsWith('data:image/')) return [url];
+
+      const driveId = extractDriveFileId(url);
+      if (driveId) {
+        return [
+          `https://lh3.googleusercontent.com/d/${driveId}`,
+          `https://drive.google.com/thumbnail?id=${driveId}&sz=w1000`,
+          `https://drive.google.com/uc?export=view&id=${driveId}`
+        ];
+      }
+      return [url];
+    }
+
+    function normalizeImageUrl(rawUrl) {
+      const candidates = getImageCandidates(rawUrl);
+      return candidates.length > 0 ? candidates[0] : '';
+    }
+
+    function renderSmartImage(rawUrl, altText, extraClass = '') {
+      const candidates = getImageCandidates(rawUrl);
+      if (candidates.length === 0) {
+        return `<div class="w-full h-full flex flex-col items-center justify-center text-slate-500 text-xs p-2 text-center"><span class="text-xl mb-0.5">◈</span><span>NO IMAGE</span></div>`;
+      }
+      const encodedList = encodeURIComponent(JSON.stringify(candidates));
+      return `
+        <img
+          src="${escapeHtml(candidates[0])}"
+          data-candidates="${encodedList}"
+          data-cand-index="0"
+          alt="${escapeHtml(altText)}"
+          loading="lazy"
+          class="${extraClass}"
+          onerror="handleImageFallback(this);"
+        />
+        <div class="hidden w-full h-full flex-col items-center justify-center text-slate-500 text-xs p-2 text-center">
+          <span class="text-xl mb-0.5">◈</span>
+          <span>NO IMAGE</span>
+        </div>
+      `;
+    }
+
+    function handleImageFallback(imgEl) {
+      try {
+        const currentIdx = Number(imgEl.getAttribute('data-cand-index') || '0');
+        const rawEncoded = imgEl.getAttribute('data-candidates') || '';
+        const list = rawEncoded ? JSON.parse(decodeURIComponent(rawEncoded)) : [];
+        const nextIdx = currentIdx + 1;
+        if (Array.isArray(list) && nextIdx < list.length) {
+          imgEl.setAttribute('data-cand-index', String(nextIdx));
+          imgEl.src = list[nextIdx];
+          return;
+        }
+      } catch (e) {
+        // ignore parse error
+      }
+      imgEl.style.display = 'none';
+      if (imgEl.nextElementSibling) {
+        imgEl.nextElementSibling.style.display = 'flex';
+      }
+    }
+
+    function parseReleaseDateValue(rawDate) {
+      if (!rawDate) return Number.MAX_SAFE_INTEGER;
+      const str = String(rawDate).trim();
+      if (!str) return Number.MAX_SAFE_INTEGER;
+      const normalized = str.replace(/[年/.]/g, '-').replace(/月/g, '-').replace(/日/g, '');
+      const ts = Date.parse(normalized);
+      if (!Number.isNaN(ts)) return ts;
+      const digits = str.replace(/\D/g, '');
+      if (digits.length >= 8) {
+        const y = Number(digits.slice(0, 4));
+        const m = Number(digits.slice(4, 6)) - 1;
+        const d = Number(digits.slice(6, 8));
+        const t = new Date(y, m, d).getTime();
+        if (!Number.isNaN(t)) return t;
+      }
+      return Number.MAX_SAFE_INTEGER;
+    }
+
+    function getRarityClass(rarity) {
+      const r = String(rarity || '').toUpperCase().trim();
+      if (r === 'SSR') return 'rarity-ssr';
+      if (r === 'SR') return 'rarity-sr';
+      return 'rarity-r';
+    }
+
+    function getRarityBadgeClass(rarity) {
+      const r = String(rarity || '').toUpperCase().trim();
+      if (r === 'SSR') return 'bg-amber-400/20 text-amber-300 border-amber-400/60';
+      if (r === 'SR') return 'bg-purple-400/20 text-purple-300 border-purple-400/60';
+      return 'bg-sky-400/20 text-sky-300 border-sky-400/60';
+    }
+
+    function getAttrBadgeHtml(attr) {
+      const a = String(attr || '').trim();
+      if (!a) return '';
+      if (a === '夜') {
+        return `<span class="badge-night px-2 py-0.5 rounded-md text-xs font-bold">夜</span>`;
+      }
+      if (a === '幻') {
+        return `<span class="px-2 py-0.5 rounded-md text-xs font-bold bg-pink-500/20 text-pink-300 border border-pink-400/50">幻</span>`;
+      }
+      if (a === '影') {
+        return `<span class="px-2 py-0.5 rounded-md text-xs font-bold bg-violet-500/20 text-violet-300 border border-violet-400/50">影</span>`;
+      }
+      if (a === '行') {
+        return `<span class="px-2 py-0.5 rounded-md text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-400/50">行</span>`;
+      }
+      return `<span class="px-2 py-0.5 rounded-md text-xs font-bold bg-slate-700/60 text-slate-200 border border-slate-500/50">${escapeHtml(a)}</span>`;
+    }
+
+    function fetchSheetCsv(sheetName) {
+      const url = `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(sheetName)}&_=${Date.now()}`;
+      return new Promise((resolve, reject) => {
+        Papa.parse(url, {
+          download: true,
+          header: true,
+          skipEmptyLines: true,
+          complete: (results) => {
+            if (results.errors && results.errors.length > 0 && (!results.data || results.data.length === 0)) {
+              reject(new Error(results.errors[0].message || `${sheetName} の読み込みに失敗しました`));
+              return;
+            }
+            const rows = (results.data || []).filter(row =>
+              Object.values(row || {}).some(v => v !== null && v !== undefined && String(v).trim() !== '')
+            );
+            resolve(rows);
+          },
+          error: (err) => reject(err)
+        });
+      });
+    }
+
+    async function loadAllSheetData() {
+      const statusEl = document.getElementById('syncStatus');
+      statusEl.innerHTML = `
+        <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+        <span>スプレッドシート同期中...</span>
+      `;
+
+      try {
+        const entries = Object.entries(SHEET_NAMES);
+        const results = await Promise.all(
+          entries.map(async ([key, sheetName]) => {
+            const rows = await fetchSheetCsv(sheetName);
+            return [key, rows];
+          })
+        );
+
+        for (const [key, rows] of results) {
+          state.data[key] = rows;
+        }
+
+        document.getElementById('count-characters').textContent = state.data.characters.length;
+        document.getElementById('count-memories').textContent = state.data.memories.length;
+
+        const nowStr = new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        statusEl.innerHTML = `
+          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <span>同期完了 (${nowStr})</span>
+        `;
+
+        renderCurrentView();
+      } catch (error) {
+        console.error(error);
+        statusEl.innerHTML = `
+          <span class="w-2 h-2 rounded-full bg-rose-500"></span>
+          <span>同期エラー</span>
+        `;
+        document.getElementById('contentArea').innerHTML = `
+          <div class="glass-panel rounded-2xl p-8 text-center border border-rose-500/40">
+            <p class="text-rose-300 font-bold text-base mb-2">データの取得に失敗しました</p>
+            <p class="text-slate-400 text-sm mb-4">${escapeHtml(error.message || 'スプレッドシートの公開設定やシート名をご確認ください。')}</p>
+            <button onclick="loadAllSheetData()" type="button" class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-sm cursor-pointer">
+              再試行する
+            </button>
+          </div>
+        `;
+      }
+    }
+
+    function getCharacterId(charRow) {
+      return normalizeId(pickField(charRow, ['キャラID', 'キャラクターID', 'ID', 'id']));
+    }
+
+    function getCharacterName(charRow) {
+      return pickField(charRow, ['キャラ名', 'キャラクター名', '名前', '名称'], '名称未設定');
+    }
+
+    function getCharacterTitle(charRow) {
+      return pickField(charRow, ['称号', '二つ名', 'サブタイトル', '肩書き'], '');
+    }
+
+    function getCharacterRarity(charRow) {
+      return pickField(charRow, ['レアリティ', 'レア'], 'SSR').toUpperCase();
+    }
+
+    function getCharacterAttr(charRow) {
+      return pickField(charRow, ['特性', '属性', 'タイプ'], '');
+    }
+
+    function getCharacterImage(charRow) {
+      return pickField(charRow, ['画像', '画像URL', 'アイコン', 'アイコンURL', 'キャラ画像', 'URL'], '');
+    }
+
+    function getCharacterReleaseDate(charRow) {
+      return pickField(charRow, ['実装日', 'リリース日', '登場日', '実装時期'], '');
+    }
+
+    function getMemoryId(memRow) {
+      return normalizeId(pickField(memRow, ['廻想残滓ID', '残滓ID', 'ID', 'id']));
+    }
+
+    function getMemoryName(memRow) {
+      return pickField(memRow, ['廻想残滓名', '残滓名', '名前', '名称'], '名称未設定');
+    }
+
+    function getMemoryRarity(memRow) {
+      return pickField(memRow, ['レアリティ', 'レア'], 'SSR').toUpperCase();
+    }
+
+    function getMemoryImage(memRow) {
+      return pickField(memRow, ['画像', '画像URL', 'アイコン', 'アイコンURL', '残滓画像', 'URL'], '');
+    }
+
+    function getMemoryTraitsText(memRow) {
+      const fields = [
+        pickField(memRow, ['特性', '効果特性', '所持特性', 'タグ', 'キーワード'], ''),
+        pickField(memRow, ['スキル効果', '効果', '特殊効果', '説明', 'オートスキル', '必殺スキル'], '')
+      ];
+      return fields.join(' ');
+    }
+
+    function getFilteredSortedCharacters() {
+      const q = state.searchQuery.trim().toLowerCase();
+      const filtered = state.data.characters.filter(row => {
+        const rarity = getCharacterRarity(row);
+        const attr = getCharacterAttr(row);
+        const name = getCharacterName(row);
+        const title = getCharacterTitle(row);
+        const id = getCharacterId(row);
+
+        if (state.rarityFilter && rarity !== state.rarityFilter) return false;
+        if (state.attrFilter && attr !== state.attrFilter) return false;
+
+        if (q) {
+          const charAutoSkills = state.data.autoSkills.filter(a => normalizeId(pickField(a, ['キャラID', 'キャラクターID', 'ID'])) === id);
+          const charSkills = state.data.skills.filter(s => normalizeId(pickField(s, ['キャラID', 'キャラクターID', 'ID'])) === id);
+          const extraText = [
+            ...charAutoSkills.map(a => `${pickField(a, ['オートスキル名', 'スキル説明', '発動条件', '効果内容', '備考'], '')}`),
+            ...charSkills.map(s => `${pickField(s, ['スキル名', 'コマンド名', 'スキル説明', '効果', '説明'], '')}`)
+          ].join(' ');
+
+          const haystack = `${name} ${title} ${rarity} ${attr} ${id} ${extraText}`.toLowerCase();
+          if (!haystack.includes(q)) return false;
+        }
+        return true;
+      });
+
+      const nameFirstReleaseTs = new Map();
+      for (const row of filtered) {
+        const name = getCharacterName(row);
+        const ts = parseReleaseDateValue(getCharacterReleaseDate(row));
+        if (!nameFirstReleaseTs.has(name) || ts < nameFirstReleaseTs.get(name)) {
+          nameFirstReleaseTs.set(name, ts);
+        }
+      }
+
+      filtered.sort((a, b) => {
+        const nameA = getCharacterName(a);
+        const nameB = getCharacterName(b);
+        const groupTsA = nameFirstReleaseTs.get(nameA) ?? Number.MAX_SAFE_INTEGER;
+        const groupTsB = nameFirstReleaseTs.get(nameB) ?? Number.MAX_SAFE_INTEGER;
+
+        if (groupTsA !== groupTsB) return groupTsA - groupTsB;
+        if (nameA !== nameB) return nameA.localeCompare(nameB, 'ja');
+
+        const tsA = parseReleaseDateValue(getCharacterReleaseDate(a));
+        const tsB = parseReleaseDateValue(getCharacterReleaseDate(b));
+        if (tsA !== tsB) return tsA - tsB;
+
+        return getCharacterId(a).localeCompare(getCharacterId(b), 'ja', { numeric: true });
+      });
+
+      return filtered;
+    }
+
+    function getFilteredMemories() {
+      const q = state.searchQuery.trim().toLowerCase();
+      return state.data.memories.filter(row => {
+        const rarity = getMemoryRarity(row);
+        const name = getMemoryName(row);
+        const id = getMemoryId(row);
+        const traitsText = getMemoryTraitsText(row);
+        const effectText = pickField(row, ['スキル効果', '効果', '特殊効果', '説明'], '');
+
+        if (state.rarityFilter && rarity !== state.rarityFilter) return false;
+
+        if (state.selectedMemoryTraits.size > 0) {
+          for (const trait of state.selectedMemoryTraits) {
+            if (!traitsText.includes(trait)) return false;
+          }
+        }
+
+        if (q) {
+          const haystack = `${name} ${rarity} ${id} ${traitsText} ${effectText}`.toLowerCase();
+          if (!haystack.includes(q)) return false;
+        }
+
+        return true;
+      });
+    }
+
+    function buildFormationsForCharacter(charId) {
+      const targetCharId = normalizeId(charId);
+      if (!targetCharId) return [];
+
+      const matchedMemberRows = state.data.formationsMembers.filter(
+        m => normalizeId(pickField(m, ['キャラID', 'キャラクターID', 'ID'])) === targetCharId
+      );
+
+      const formationIds = Array.from(
+        new Set(
+          matchedMemberRows
+            .map(m => normalizeId(pickField(m, ['編成ID', 'ID'])))
+            .filter(Boolean)
+        )
+      );
+
+      return formationIds.map(formId => {
+        const masterRow = state.data.formationsMaster.find(
+          fm => normalizeId(pickField(fm, ['編成ID', 'ID'])) === formId
+        ) || {};
+
+        const membersInFormation = state.data.formationsMembers
+          .filter(m => normalizeId(pickField(m, ['編成ID', 'ID'])) === formId)
+          .sort((a, b) => {
+            const posA = Number(pickField(a, ['配置', '枠', '順番'], '999'));
+            const posB = Number(pickField(b, ['配置', '枠', '順番'], '999'));
+            if (!Number.isNaN(posA) && !Number.isNaN(posB) && posA !== posB) {
+              return posA - posB;
+            }
+            return pickField(a, ['配置', '枠'], '').localeCompare(pickField(b, ['配置', '枠'], ''), 'ja', { numeric: true });
+          });
+
+        const slots = membersInFormation.map(memRow => {
+          const mCharId = normalizeId(pickField(memRow, ['キャラID', 'キャラクターID', 'ID']));
+          const slotOrder = pickField(memRow, ['配置', '枠'], '-');
+          const role = pickField(memRow, ['編成内の役割', '役割'], '');
+
+          const charObj = state.data.characters.find(c => getCharacterId(c) === mCharId) || null;
+
+          const memLinkRow = state.data.formationsMemories.find(
+            fm =>
+              normalizeId(pickField(fm, ['編成ID', 'ID'])) === formId &&
+              normalizeId(pickField(fm, ['キャラID', 'キャラクターID'])) === mCharId
+          ) || null;
+
+          const memoryId = memLinkRow
+            ? normalizeId(pickField(memLinkRow, ['廻想残滓ID', '残滓ID']))
+            : '';
+
+          const memoryObj = memoryId
+            ? state.data.memories.find(mm => getMemoryId(mm) === memoryId) || null
+            : null;
+
+          return {
+            slotOrder,
+            role,
+            charId: mCharId,
+            charObj,
+            memoryId,
+            memoryObj,
+            isCurrentChar: mCharId === targetCharId
+          };
+        });
+
+        return {
+          formationId: formId,
+          difficulty: pickField(masterRow, ['編成難易度', '難易度'], ''),
+          concept: pickField(masterRow, ['編成コンセプト', 'コンセプト', '概要'], ''),
+          note: pickField(masterRow, ['備考', 'メモ'], ''),
+          image: pickField(masterRow, ['編成画像', '画像', '画像URL'], ''),
+          slots
+        };
+      });
+    }
+
+    function renderCharactersGrid() {
+      const list = getFilteredSortedCharacters();
+      document.getElementById('resultSummary').innerHTML = `キャラクター表示中: <strong class="text-white">${list.length}</strong> 件（実装日昇順・同キャラ名グループ化）`;
+
+      if (list.length === 0) {
+        document.getElementById('contentArea').innerHTML = `
+          <div class="glass-panel rounded-2xl p-12 text-center">
+            <p class="text-slate-300 font-bold mb-1">該当するキャラクターが見つかりませんでした</p>
+            <p class="text-slate-500 text-xs">検索ワードやフィルタ条件を変更してみてください。</p>
+          </div>
+        `;
+        return;
+      }
+
+      const cardsHtml = list.map(charRow => {
+        const id = getCharacterId(charRow);
+        const name = getCharacterName(charRow);
+        const title = getCharacterTitle(charRow);
+        const rarity = getCharacterRarity(charRow);
+        const attr = getCharacterAttr(charRow);
+        const imgUrl = getCharacterImage(charRow);
+        const releaseDate = getCharacterReleaseDate(charRow);
+
+        const autoCount = state.data.autoSkills.filter(
+          a => normalizeId(pickField(a, ['キャラID', 'キャラクターID', 'ID'])) === id
+        ).length;
+
+        const formCount = buildFormationsForCharacter(id).length;
+
+        return `
+          <article onclick="openCharacterModal('${escapeHtml(id)}')" class="card-transition ${getRarityClass(rarity)} rounded-2xl p-4 cursor-pointer flex flex-col justify-between group">
+            <div>
+              <div class="relative aspect-square w-full rounded-xl overflow-hidden bg-slate-900/90 border border-slate-700/60 mb-3.5 flex items-center justify-center">
+                ${renderSmartImage(imgUrl, name, 'w-full h-full object-cover group-hover:scale-105 transition duration-300')}
+
+                <div class="absolute top-2 left-2 flex items-center gap-1.5 z-10">
+                  <span class="px-2 py-0.5 rounded-md text-xs font-black border backdrop-blur-sm ${getRarityBadgeClass(rarity)}">${escapeHtml(rarity)}</span>
+                  ${getAttrBadgeHtml(attr)}
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <span class="text-[11px] text-slate-400 font-mono">${escapeHtml(id)}</span>
+                ${releaseDate ? `<span class="text-[11px] text-slate-400">${escapeHtml(releaseDate)}</span>` : ''}
+              </div>
+
+              <h3 class="font-serif-jp text-lg font-bold text-white leading-snug group-hover:text-sky-300 transition">
+                ${escapeHtml(name)}
+              </h3>
+              ${title ? `<p class="text-xs text-sky-300/85 mt-0.5 line-clamp-1">${escapeHtml(title)}</p>` : ''}
+            </div>
+
+            <div class="mt-3.5 pt-2.5 border-t border-slate-700/50 flex items-center justify-between text-[11px] text-slate-300">
+              <span>オート: <strong class="text-emerald-300">${autoCount}</strong></span>
+              <span>編成: <strong class="text-sky-300">${formCount}</strong></span>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      document.getElementById('contentArea').innerHTML = `
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+          ${cardsHtml}
+        </div>
+      `;
+    }
+
+    function renderMemoriesGrid() {
+      const list = getFilteredMemories();
+      const activeTraitsArr = Array.from(state.selectedMemoryTraits);
+      const traitLabel = activeTraitsArr.length > 0 ? ` / 特性: ${activeTraitsArr.join('・')}` : '';
+      document.getElementById('resultSummary').innerHTML = `廻想残滓表示中: <strong class="text-white">${list.length}</strong> 件${escapeHtml(traitLabel)}`;
+
+      if (list.length === 0) {
+        document.getElementById('contentArea').innerHTML = `
+          <div class="glass-panel rounded-2xl p-12 text-center">
+            <p class="text-slate-300 font-bold mb-1">該当する廻想残滓が見つかりませんでした</p>
+            <p class="text-slate-500 text-xs">特性フィルタや検索ワードを調整してみてください。</p>
+          </div>
+        `;
+        return;
+      }
+
+      const cardsHtml = list.map(memRow => {
+        const id = getMemoryId(memRow);
+        const name = getMemoryName(memRow);
+        const rarity = getMemoryRarity(memRow);
+        const imgUrl = getMemoryImage(memRow);
+        const effectText = pickField(memRow, ['スキル効果', '効果', '特殊効果', '説明', 'オートスキル', '必殺スキル'], '');
+        const traitsText = getMemoryTraitsText(memRow);
+        const matchedTraits = MEMORY_TRAITS.filter(t => traitsText.includes(t));
+
+        return `
+          <article onclick="openMemoryModal('${escapeHtml(id)}')" class="card-transition ${getRarityClass(rarity)} rounded-2xl p-4 cursor-pointer flex flex-col justify-between group">
+            <div>
+              <div class="relative aspect-video w-full rounded-xl overflow-hidden bg-slate-900/90 border border-slate-700/60 mb-3 flex items-center justify-center">
+                ${renderSmartImage(imgUrl, name, 'w-full h-full object-cover group-hover:scale-105 transition duration-300')}
+                <span class="absolute top-2 left-2 px-2 py-0.5 rounded-md text-xs font-black border backdrop-blur-sm z-10 ${getRarityBadgeClass(rarity)}">${escapeHtml(rarity)}</span>
+              </div>
+
+              <div class="text-[11px] text-slate-400 font-mono mb-0.5">${escapeHtml(id)}</div>
+              <h3 class="font-serif-jp text-base font-bold text-white leading-snug group-hover:text-purple-300 transition mb-2">
+                ${escapeHtml(name)}
+              </h3>
+
+              ${effectText ? `<p class="text-xs text-slate-300/90 line-clamp-3 leading-relaxed">${escapeHtml(effectText)}</p>` : ''}
+            </div>
+
+            ${
+              matchedTraits.length > 0
+                ? `<div class="mt-3 pt-2.5 border-t border-slate-700/50 flex flex-wrap gap-1">
+                    ${matchedTraits.slice(0, 4).map(t => `<span class="px-2 py-0.5 rounded bg-purple-500/15 text-purple-200 border border-purple-400/30 text-[10px] font-bold">${escapeHtml(t)}</span>`).join('')}
+                    ${matchedTraits.length > 4 ? `<span class="px-1.5 py-0.5 text-[10px] text-slate-400">+${matchedTraits.length - 4}</span>` : ''}
+                   </div>`
+                : ''
+            }
+          </article>
+        `;
+      }).join('');
+
+      document.getElementById('contentArea').innerHTML = `
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+          ${cardsHtml}
+        </div>
+      `;
+    }
+
+    function renderAutoSkillsSection(charId) {
+      const targetId = normalizeId(charId);
+      const rows = state.data.autoSkills.filter(
+        row => normalizeId(pickField(row, ['キャラID', 'キャラクターID', 'ID'])) === targetId
+      );
+
+      if (rows.length === 0) {
+        return `
+          <div class="rounded-xl bg-slate-900/70 border border-slate-800 p-4 text-xs text-slate-400">
+            このキャラクターのオートスキルデータはまだ登録されていません。
+          </div>
+        `;
+      }
+
+      return `
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+          ${rows.map(row => {
+            const autoId = pickField(row, ['オートスキルID', 'ID'], '');
+            const autoName = pickField(row, ['オートスキル名', 'スキル名', '名称'], 'オートスキル');
+            const desc = pickField(row, ['スキル説明', '説明', '効果説明'], '');
+            const trigger = pickField(row, ['発動条件', '条件'], '');
+            const target = pickField(row, ['効果対象', '対象'], '');
+            const content = pickField(row, ['効果内容', '効果種別', '効果'], '');
+            const amount = pickField(row, ['効果量', '倍率', '数値'], '');
+            const turns = pickField(row, ['効果ターン', '持続ターン', 'ターン'], '');
+            const note = pickField(row, ['備考', 'メモ'], '');
+
+            const metaBadges = [
+              trigger ? `<span class="px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-400/30 text-[11px] font-bold">発動: ${escapeHtml(trigger)}</span>` : '',
+              target ? `<span class="px-2 py-0.5 rounded bg-indigo-500/15 text-indigo-300 border border-indigo-400/30 text-[11px] font-bold">対象: ${escapeHtml(target)}</span>` : '',
+              content ? `<span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-400/30 text-[11px] font-bold">内容: ${escapeHtml(content)}</span>` : '',
+              amount ? `<span class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-400/30 text-[11px] font-bold">効果量: ${escapeHtml(amount)}</span>` : '',
+              turns ? `<span class="px-2 py-0.5 rounded bg-purple-500/15 text-purple-300 border border-purple-400/30 text-[11px] font-bold">ターン: ${escapeHtml(turns)}</span>` : ''
+            ].filter(Boolean).join('');
+
+            return `
+              <div class="rounded-xl bg-slate-900/85 border border-emerald-500/30 p-4 space-y-2.5">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    ${autoId ? `<div class="text-[11px] font-mono text-slate-400">${escapeHtml(autoId)}</div>` : ''}
+                    <h4 class="font-serif-jp text-base font-bold text-emerald-300">${escapeHtml(autoName)}</h4>
+                  </div>
+                </div>
+                ${metaBadges ? `<div class="flex flex-wrap gap-1.5">${metaBadges}</div>` : ''}
+                ${desc ? `<p class="text-xs sm:text-sm text-slate-200 leading-relaxed whitespace-pre-line">${escapeHtml(desc)}</p>` : ''}
+                ${note ? `<p class="text-xs text-slate-400 pt-1 border-t border-slate-800">備考: ${escapeHtml(note)}</p>` : ''}
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function renderSkillsSection(charId) {
+      const targetId = normalizeId(charId);
+      const allCharSkills = state.data.skills.filter(
+        row => normalizeId(pickField(row, ['キャラID', 'キャラクターID', 'ID'])) === targetId
+      );
+
+      if (allCharSkills.length === 0) {
+        return `
+          <div class="rounded-xl bg-slate-900/70 border border-slate-800 p-4 text-xs text-slate-400">
+            このキャラクターのスキルデータはまだ登録されていません。
+          </div>
+        `;
+      }
+
+      const variants = [];
+      for (const s of allCharSkills) {
+        const v = pickField(s, ['変化', '形態', '状態', 'スキル形態', '区分'], '通常');
+        if (!variants.includes(v)) variants.push(v);
+      }
+      if (!variants.includes(state.activeSkillVariant)) {
+        state.activeSkillVariant = variants[0] || '通常';
+      }
+
+      const filteredSkills = allCharSkills.filter(
+        s => pickField(s, ['変化', '形態', '状態', 'スキル形態', '区分'], '通常') === state.activeSkillVariant
+      );
+
+      const tabsHtml = variants.length > 1 || variants[0] !== '通常'
+        ? `<div class="flex flex-wrap gap-2 mb-3.5">
+            ${variants.map(v => {
+              const isActive = v === state.activeSkillVariant;
+              return `
+                <button type="button" onclick="switchSkillVariant('${escapeHtml(targetId)}', '${escapeHtml(v)}')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer ${
+                  isActive
+                    ? 'bg-sky-500/25 border-sky-400 text-white shadow'
+                    : 'bg-slate-900 border-slate-700 text-slate-400 hover:text-white'
+                }">
+                  ${escapeHtml(v)}
+                </button>
+              `;
+            }).join('')}
+           </div>`
+        : '';
+
+      return `
+        ${tabsHtml}
+        <div class="space-y-3">
+          ${filteredSkills.map(row => {
+            const skillName = pickField(row, ['スキル名', 'コマンド名', '技名', '名称'], 'スキル');
+            const skillType = pickField(row, ['スキル種別', '種別', '分類', 'タイプ'], '');
+            const cost = pickField(row, ['呪力消費', '消費呪力', 'コスト'], '');
+            const desc = pickField(row, ['スキル説明', '説明', '効果', '効果内容'], '');
+            const note = pickField(row, ['備考', 'メモ'], '');
+
+            return `
+              <div class="rounded-xl bg-slate-900/85 border border-slate-800 p-4 space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex items-center gap-2">
+                    <span class="font-bold text-white text-sm sm:text-base">${escapeHtml(skillName)}</span>
+                    ${skillType ? `<span class="px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-400/30 text-[11px] font-bold">${escapeHtml(skillType)}</span>` : ''}
+                  </div>
+                  ${cost ? `<span class="px-2.5 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-400/30 text-xs font-bold">呪力: ${escapeHtml(cost)}</span>` : ''}
+                </div>
+                ${desc ? `<p class="text-xs sm:text-sm text-slate-200 leading-relaxed whitespace-pre-line">${escapeHtml(desc)}</p>` : ''}
+                ${note ? `<p class="text-xs text-slate-400">備考: ${escapeHtml(note)}</p>` : ''}
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function renderPotentialsSection(charId) {
+      const targetId = normalizeId(charId);
+      const rows = state.data.potentials.filter(
+        row => normalizeId(pickField(row, ['キャラID', 'キャラクターID', 'ID'])) === targetId
+      );
+
+      if (rows.length === 0) {
+        return `
+          <div class="rounded-xl bg-slate-900/70 border border-slate-800 p-4 text-xs text-slate-400">
+            潜在解放データはまだ登録されていません。
+          </div>
+        `;
+      }
+
+      return `
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          ${rows.map(row => {
+            const stage = pickField(row, ['段階', '解放段階', '覚醒段階', 'レベル', '項目'], '');
+            const effect = pickField(row, ['効果', '効果内容', '解放効果', '説明'], '');
+            const note = pickField(row, ['備考', 'メモ'], '');
+
+            return `
+              <div class="rounded-xl bg-slate-900/85 border border-slate-800 p-3.5 space-y-1.5">
+                ${stage ? `<div class="text-xs font-bold text-amber-300">${escapeHtml(stage)}</div>` : ''}
+                ${effect ? `<div class="text-xs sm:text-sm text-slate-200 leading-relaxed whitespace-pre-line">${escapeHtml(effect)}</div>` : ''}
+                ${note ? `<div class="text-[11px] text-slate-400">${escapeHtml(note)}</div>` : ''}
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function renderFormationsSection(charId) {
+      const formations = buildFormationsForCharacter(charId);
+
+      if (formations.length === 0) {
+        return `
+          <div class="rounded-xl bg-slate-900/70 border border-slate-800 p-4 text-xs text-slate-400">
+            このキャラクターが登録されている編成データはありません。
+          </div>
+        `;
+      }
+
+      return `
+        <div class="space-y-4">
+          ${formations.map(form => {
+            const slotsHtml = form.slots.map(slot => {
+              const mName = slot.charObj ? getCharacterName(slot.charObj) : (slot.charId || '未設定');
+              const mRarity = slot.charObj ? getCharacterRarity(slot.charObj) : '';
+              const mAttr = slot.charObj ? getCharacterAttr(slot.charObj) : '';
+              const mImg = slot.charObj ? getCharacterImage(slot.charObj) : '';
+
+              const memName = slot.memoryObj ? getMemoryName(slot.memoryObj) : (slot.memoryId || 'なし');
+              const memImg = slot.memoryObj ? getMemoryImage(slot.memoryObj) : '';
+
+              return `
+                <div class="rounded-xl p-3 border ${
+                  slot.isCurrentChar
+                    ? 'bg-sky-950/35 border-sky-400/70 shadow-md'
+                    : 'bg-slate-950/75 border-slate-800'
+                } flex flex-col justify-between gap-2.5">
+                  <div>
+                    <div class="flex items-center justify-between gap-1.5 mb-2">
+                      <span class="px-2 py-0.5 rounded bg-slate-800 text-sky-300 font-mono text-[11px] font-bold">
+                        配置 ${escapeHtml(slot.slotOrder)}
+                      </span>
+                      ${
+                        slot.role
+                          ? `<span class="px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-200 border border-indigo-400/30 text-[11px] font-bold">${escapeHtml(slot.role)}</span>`
+                          : ''
+                      }
+                    </div>
+
+                    <div class="flex items-center gap-2.5">
+                      <div class="w-12 h-12 rounded-lg overflow-hidden bg-slate-900 border border-slate-700/70 shrink-0 flex items-center justify-center">
+                        ${renderSmartImage(mImg, mName, 'w-full h-full object-cover')}
+                      </div>
+                      <div class="min-w-0">
+                        <div class="flex items-center gap-1 flex-wrap">
+                          ${mRarity ? `<span class="text-[10px] font-black px-1.5 py-0.2 rounded border ${getRarityBadgeClass(mRarity)}">${escapeHtml(mRarity)}</span>` : ''}
+                          ${getAttrBadgeHtml(mAttr)}
+                        </div>
+                        <div class="text-xs sm:text-sm font-bold text-white truncate mt-0.5">${escapeHtml(mName)}</div>
+                        <div class="text-[10px] font-mono text-slate-400">${escapeHtml(slot.charId)}</div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="pt-2 border-t border-slate-800/80 flex items-center gap-2">
+                    <div class="w-9 h-6 rounded overflow-hidden bg-slate-900 border border-slate-700/60 shrink-0 flex items-center justify-center">
+                      ${
+                        memImg
+                          ? renderSmartImage(memImg, memName, 'w-full h-full object-cover')
+                          : `<span class="text-[10px] text-purple-300">🎴</span>`
+                      }
+                    </div>
+                    <div class="min-w-0 flex-1">
+                      <div class="text-[10px] text-purple-300/80">廻想残滓</div>
+                      <div class="text-[11px] font-bold text-slate-200 truncate">${escapeHtml(memName)}</div>
+                    </div>
+                  </div>
+                </div>
+              `;
+            }).join('');
+
+            return `
+              <div class="rounded-2xl bg-slate-900/85 border border-slate-700/80 p-4 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-800">
+                  <div class="flex items-center gap-2.5 flex-wrap">
+                    <span class="px-2.5 py-1 rounded-lg bg-sky-500/20 text-sky-300 border border-sky-400/40 font-mono text-xs font-bold">
+                      ${escapeHtml(form.formationId)}
+                    </span>
+                    ${
+                      form.difficulty
+                        ? `<span class="px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-400/40 text-xs font-bold">
+                            難易度: ${escapeHtml(form.difficulty)}
+                           </span>`
+                        : ''
+                    }
+                  </div>
+                </div>
+
+                ${
+                  form.concept
+                    ? `<p class="text-xs sm:text-sm text-slate-200 leading-relaxed whitespace-pre-line">${escapeHtml(form.concept)}</p>`
+                    : ''
+                }
+
+                ${
+                  form.image
+                    ? `<div class="rounded-xl overflow-hidden border border-slate-800 bg-slate-950 max-w-xl aspect-video flex items-center justify-center">
+                        ${renderSmartImage(form.image, form.formationId, 'w-full h-full object-contain mx-auto')}
+                       </div>`
+                    : ''
+                }
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                  ${slotsHtml}
+                </div>
+
+                ${
+                  form.note
+                    ? `<p class="text-xs text-slate-400 pt-2 border-t border-slate-800/80">備考: ${escapeHtml(form.note)}</p>`
+                    : ''
+                }
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function openCharacterModal(charId) {
+      const targetId = normalizeId(charId);
+      const charRow = state.data.characters.find(c => getCharacterId(c) === targetId);
+      if (!charRow) return;
+
+      state.selectedCharacterId = targetId;
+      state.activeSkillVariant = '通常';
+
+      const name = getCharacterName(charRow);
+      const title = getCharacterTitle(charRow);
+      const rarity = getCharacterRarity(charRow);
+      const attr = getCharacterAttr(charRow);
+      const imgUrl = getCharacterImage(charRow);
+      const releaseDate = getCharacterReleaseDate(charRow);
+
+      document.getElementById('modalTitleWrap').innerHTML = `
+        <span class="px-2.5 py-0.5 rounded-md text-xs font-black border ${getRarityBadgeClass(rarity)}">${escapeHtml(rarity)}</span>
+        ${getAttrBadgeHtml(attr)}
+        <h2 class="font-serif-jp text-lg sm:text-xl font-bold text-white">${escapeHtml(name)}</h2>
+        ${title ? `<span class="text-xs text-sky-300 hidden sm:inline">${escapeHtml(title)}</span>` : ''}
+      `;
+
+      document.getElementById('modalBody').innerHTML = `
+        <div class="flex flex-col sm:flex-row gap-5 items-start pb-5 border-b border-slate-800">
+          <div class="w-28 h-28 sm:w-32 sm:h-32 rounded-2xl overflow-hidden bg-slate-900 border border-slate-700 shrink-0 flex items-center justify-center">
+            ${renderSmartImage(imgUrl, name, 'w-full h-full object-cover')}
+          </div>
+          <div class="space-y-2 flex-1">
+            <div class="flex flex-wrap items-center gap-2 text-xs text-slate-400">
+              <span class="font-mono bg-slate-900 px-2.5 py-1 rounded border border-slate-700/70">ID: ${escapeHtml(targetId)}</span>
+              ${releaseDate ? `<span class="bg-slate-900 px-2.5 py-1 rounded border border-slate-700/70">実装日: ${escapeHtml(releaseDate)}</span>` : ''}
+            </div>
+            ${title ? `<p class="text-sm text-sky-300 font-bold">${escapeHtml(title)}</p>` : ''}
+            <p class="text-xs text-slate-400">コマンドスキル・オートスキル・潜在解放・関連編成を確認できます。</p>
+          </div>
+        </div>
+
+        <section class="space-y-3">
+          <h3 class="font-serif-jp text-base sm:text-lg font-bold text-emerald-300 flex items-center gap-2">
+            <span>⚡</span>
+            <span>オートスキル</span>
+          </h3>
+          ${renderAutoSkillsSection(targetId)}
+        </section>
+
+        <section id="charSkillsContainer" class="space-y-3 pt-4 border-t border-slate-800">
+          <h3 class="font-serif-jp text-base sm:text-lg font-bold text-sky-300 flex items-center gap-2">
+            <span>✦</span>
+            <span>スキル</span>
+          </h3>
+          ${renderSkillsSection(targetId)}
+        </section>
+
+        <section class="space-y-3 pt-4 border-t border-slate-800">
+          <h3 class="font-serif-jp text-base sm:text-lg font-bold text-amber-300 flex items-center gap-2">
+            <span>◈</span>
+            <span>潜在解放</span>
+          </h3>
+          ${renderPotentialsSection(targetId)}
+        </section>
+
+        <section class="space-y-3 pt-4 border-t border-slate-800">
+          <h3 class="font-serif-jp text-base sm:text-lg font-bold text-purple-300 flex items-center gap-2">
+            <span>❖</span>
+            <span>おすすめ編成</span>
+          </h3>
+          ${renderFormationsSection(targetId)}
+        </section>
+      `;
+
+      document.getElementById('detailModal').classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function switchSkillVariant(charId, variantName) {
+      state.activeSkillVariant = variantName;
+      const container = document.getElementById('charSkillsContainer');
+      if (container) {
+        container.innerHTML = `
+          <h3 class="font-serif-jp text-base sm:text-lg font-bold text-sky-300 flex items-center gap-2">
+            <span>✦</span>
+            <span>スキル</span>
+          </h3>
+          ${renderSkillsSection(charId)}
+        `;
+      }
+    }
+
+    function openMemoryModal(memId) {
+      const targetId = normalizeId(memId);
+      const memRow = state.data.memories.find(m => getMemoryId(m) === targetId);
+      if (!memRow) return;
+
+      const name = getMemoryName(memRow);
+      const rarity = getMemoryRarity(memRow);
+      const imgUrl = getMemoryImage(memRow);
+      const effectText = pickField(memRow, ['スキル効果', '効果', '特殊効果', '説明', 'オートスキル', '必殺スキル'], '');
+      const traitsText = getMemoryTraitsText(memRow);
+      const matchedTraits = MEMORY_TRAITS.filter(t => traitsText.includes(t));
+
+      document.getElementById('modalTitleWrap').innerHTML = `
+        <span class="px-2.5 py-0.5 rounded-md text-xs font-black border ${getRarityBadgeClass(rarity)}">${escapeHtml(rarity)}</span>
+        <h2 class="font-serif-jp text-lg sm:text-xl font-bold text-white">${escapeHtml(name)}</h2>
+      `;
+
+      document.getElementById('modalBody').innerHTML = `
+        <div class="flex flex-col sm:flex-row gap-5 items-start">
+          <div class="w-full sm:w-60 aspect-video rounded-xl overflow-hidden bg-slate-900 border border-slate-700 shrink-0 flex items-center justify-center">
+            ${renderSmartImage(imgUrl, name, 'w-full h-full object-cover')}
+          </div>
+          <div class="space-y-3 flex-1">
+            <div class="text-xs font-mono text-slate-400">ID: ${escapeHtml(targetId)}</div>
+            ${
+              effectText
+                ? `<div class="rounded-xl bg-slate-900/85 border border-slate-800 p-4 text-xs sm:text-sm text-slate-200 leading-relaxed whitespace-pre-line">${escapeHtml(effectText)}</div>`
+                : ''
+            }
+            ${
+              matchedTraits.length > 0
+                ? `<div class="flex flex-wrap gap-1.5">
+                    ${matchedTraits.map(t => `<span class="px-2.5 py-1 rounded-lg bg-purple-500/20 text-purple-200 border border-purple-400/40 text-xs font-bold">${escapeHtml(t)}</span>`).join('')}
+                   </div>`
+                : ''
+            }
+          </div>
+        </div>
+      `;
+
+      document.getElementById('detailModal').classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeModal() {
+      document.getElementById('detailModal').classList.add('hidden');
+      document.body.style.overflow = '';
+    }
+
+    function renderTraitChips() {
+      const container = document.getElementById('traitChipsContainer');
+      const countEl = document.getElementById('selectedTraitsCount');
+      countEl.textContent = `選択中: ${state.selectedMemoryTraits.size}件`;
+      container.style.display = state.traitPanelOpen ? 'flex' : 'none';
+
+      container.innerHTML = MEMORY_TRAITS.map(trait => {
+        const active = state.selectedMemoryTraits.has(trait);
+        return `
+          <button type="button" onclick="toggleMemoryTrait('${escapeHtml(trait)}')" class="trait-chip ${active ? 'active' : ''} px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-900 text-slate-300 border border-slate-700/80 hover:border-purple-400/70 cursor-pointer">
+            ${escapeHtml(trait)}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function toggleMemoryTrait(trait) {
+      if (state.selectedMemoryTraits.has(trait)) {
+        state.selectedMemoryTraits.delete(trait);
+      } else {
+        state.selectedMemoryTraits.add(trait);
+      }
+      renderTraitChips();
+      renderCurrentView();
+    }
+
+    function switchMainTab(nextTab) {
+      if (state.activeTab === nextTab) return;
+      state.scrollPositions[state.activeTab] = window.scrollY || window.pageYOffset || 0;
+      state.activeTab = nextTab;
+
+      document.querySelectorAll('.main-tab').forEach(btn => {
+        const isCurrent = btn.getAttribute('data-tab') === nextTab;
+        btn.classList.toggle('tab-active', isCurrent);
+      });
+
+      const isMemories = nextTab === 'memories';
+      document.getElementById('charFilterAttrWrap').classList.toggle('hidden', isMemories);
+      document.getElementById('memoryTraitSection').classList.toggle('hidden', !isMemories);
+
+      renderCurrentView();
+
+      requestAnimationFrame(() => {
+        window.scrollTo({
+          top: state.scrollPositions[nextTab] || 0,
+          behavior: 'instant'
+        });
+      });
+    }
+
+    function renderCurrentView() {
+      if (state.activeTab === 'memories') {
+        renderMemoriesGrid();
+      } else {
+        renderCharactersGrid();
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      renderTraitChips();
+
+      document.querySelectorAll('.main-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const tab = btn.getAttribute('data-tab');
+          if (tab) switchMainTab(tab);
+        });
+      });
+
+      document.getElementById('searchInput').addEventListener('input', (e) => {
+        state.searchQuery = e.target.value || '';
+        renderCurrentView();
+      });
+
+      document.getElementById('rarityFilter').addEventListener('change', (e) => {
+        state.rarityFilter = e.target.value || '';
+        renderCurrentView();
+      });
+
+      document.getElementById('attrFilter').addEventListener('change', (e) => {
+        state.attrFilter = e.target.value || '';
+        renderCurrentView();
+      });
+
+      document.getElementById('toggleTraitPanelBtn').addEventListener('click', () => {
+        state.traitPanelOpen = !state.traitPanelOpen;
+        renderTraitChips();
+      });
+
+      document.getElementById('clearTraitsBtn').addEventListener('click', () => {
+        state.selectedMemoryTraits.clear();
+        renderTraitChips();
+        renderCurrentView();
+      });
+
+      document.getElementById('resetAllFiltersBtn').addEventListener('click', () => {
+        state.searchQuery = '';
+        state.rarityFilter = '';
+        state.attrFilter = '';
+        state.selectedMemoryTraits.clear();
+        document.getElementById('searchInput').value = '';
+        document.getElementById('rarityFilter').value = '';
+        document.getElementById('attrFilter').value = '';
+        renderTraitChips();
+        renderCurrentView();
+      });
+
+      document.getElementById('reloadBtn').addEventListener('click', () => {
+        loadAllSheetData();
+      });
+
+      document.getElementById('closeModalBtn').addEventListener('click', closeModal);
+      document.getElementById('detailModal').addEventListener('click', (e) => {
+        if (e.target.id === 'detailModal') closeModal();
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeModal();
+      });
+
+      loadAllSheetData();
+    });
+  </script>
+</body>
+</html>
